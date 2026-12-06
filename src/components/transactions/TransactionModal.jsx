@@ -3,6 +3,8 @@ import { X, AlertCircle } from 'lucide-react';
 import { useFinance } from '../../context/FinanceContext';
 import { formatRupiah } from '../../utils/formatters';
 
+const PAYMENT_METHODS = ['QRIS', 'Cash', 'Transfer Bank'];
+
 function getTodayInputDate() {
   const now = new Date();
   const y = now.getFullYear();
@@ -23,6 +25,7 @@ export default function TransactionModal({
   const [type, setType] = useState(defaultType);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('QRIS');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(getTodayInputDate());
   const [notes, setNotes] = useState('');
@@ -40,6 +43,7 @@ export default function TransactionModal({
       setType(trxType);
       setTitle(initialTransaction.title || '');
       setCategory(initialTransaction.category || '');
+      setPaymentMethod(initialTransaction.paymentMethod || 'QRIS');
       setAmount(String(initialTransaction.amount ?? ''));
       setDate(
         initialTransaction.date
@@ -54,6 +58,7 @@ export default function TransactionModal({
       setType(nextType);
       setTitle('');
       setCategory(firstCat);
+      setPaymentMethod('QRIS');
       setAmount('');
       setDate(getTodayInputDate());
       setNotes('');
@@ -86,6 +91,10 @@ export default function TransactionModal({
       nextErrors.category = 'Pilih kategori transaksi terlebih dahulu.';
     }
 
+    if (!paymentMethod) {
+      nextErrors.paymentMethod = 'Pilih metode pembayaran terlebih dahulu.';
+    }
+
     if (!date) {
       nextErrors.date = 'Tanggal transaksi wajib diisi.';
     }
@@ -102,6 +111,7 @@ export default function TransactionModal({
       type,
       title: title.trim(),
       category,
+      paymentMethod,
       amount: Number(amount),
       date,
       notes: notes.trim(),
@@ -197,7 +207,7 @@ export default function TransactionModal({
               }}
               placeholder={
                 type === 'income'
-                  ? 'Contoh: Makan Siang atau Beli ATK'
+                  ? 'Contoh: Uang Jajan atau Proyek Freelance'
                   : 'Contoh: Jajan, Ngopi, Makan'
               }
               className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none ${
@@ -275,36 +285,70 @@ export default function TransactionModal({
             </div>
           </div>
 
-          {/* Kategori */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Kategori <span className="text-rose-500">*</span>
-            </label>
-            <select
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                if (errors.category) setErrors((prev) => ({ ...prev, category: undefined }));
-              }}
-              className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none cursor-pointer ${
-                errors.category
-                  ? 'border-rose-400 bg-rose-50/30 focus:border-rose-500'
-                  : 'border-slate-200 bg-white focus:border-emerald-500'
-              }`}
-            >
-              <option value="">-- Pilih Kategori --</option>
-              {availableCategories.map((cat) => (
-                <option key={cat.id} value={cat.name}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-            {errors.category && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-rose-600">
-                <AlertCircle className="h-3.5 w-3.5" />
-                {errors.category}
-              </p>
-            )}
+          {/* Kategori & Metode Pembayaran */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Kategori <span className="text-rose-500">*</span>
+              </label>
+              <select
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  if (errors.category) setErrors((prev) => ({ ...prev, category: undefined }));
+                }}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none cursor-pointer ${
+                  errors.category
+                    ? 'border-rose-400 bg-rose-50/30 focus:border-rose-500'
+                    : 'border-slate-200 bg-white focus:border-emerald-500'
+                }`}
+              >
+                <option value="">-- Pilih Kategori --</option>
+                {availableCategories.map((cat) => (
+                  <option key={cat.id} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              {errors.category && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-rose-600">
+                  <AlertCircle className="h-3.5 w-3.5" />
+                  {errors.category}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                Jenis Pembayaran (Cash / QRIS) <span className="text-rose-500">*</span>
+              </label>
+              <select
+                value={paymentMethod}
+                onChange={(e) => {
+                  setPaymentMethod(e.target.value);
+                  if (errors.paymentMethod) {
+                    setErrors((prev) => ({ ...prev, paymentMethod: undefined }));
+                  }
+                }}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none cursor-pointer ${
+                  errors.paymentMethod
+                    ? 'border-rose-400 bg-rose-50/30 focus:border-rose-500'
+                    : 'border-slate-200 bg-white focus:border-emerald-500'
+                }`}
+              >
+                {PAYMENT_METHODS.map((method) => (
+                  <option key={method} value={method}>
+                    {method}
+                  </option>
+                ))}
+              </select>
+              {errors.paymentMethod && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-rose-600">
+                  <AlertCircle className="h-3.5 w-3.5" />
+                  {errors.paymentMethod}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Keterangan */}

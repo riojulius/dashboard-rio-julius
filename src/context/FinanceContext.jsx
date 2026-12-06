@@ -13,6 +13,8 @@ const DEFAULT_PROFILE = {
   currency: 'IDR',
 };
 
+const DEFAULT_PAYMENT_METHOD = 'QRIS';
+
 const FALLBACK_CATEGORY_COLORS = [
   '#F43F5E',
   '#F59E0B',
@@ -66,6 +68,12 @@ function sortByDate(items, direction = 'desc') {
 
 function normalizePeriodFilter(periodFilter) {
   return periodFilter === 'november' ? 'november' : 'october';
+}
+
+function normalizePaymentMethod(method) {
+  const clean = String(method || '').trim();
+  if (!clean) return DEFAULT_PAYMENT_METHOD;
+  return clean;
 }
 
 function getPeriodRange(periodFilter, year = new Date().getFullYear()) {
@@ -135,6 +143,7 @@ export function FinanceProvider({ children }) {
     const item = {
       ...newTrx,
       id: `trx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      paymentMethod: normalizePaymentMethod(newTrx.paymentMethod),
       amount: Math.max(0, Number(newTrx.amount) || 0),
     };
     setTransactions((prev) => [item, ...prev]);
@@ -149,9 +158,15 @@ export function FinanceProvider({ children }) {
           updatedFields.amount !== undefined
             ? Math.max(0, Number(updatedFields.amount) || 0)
             : trx.amount;
+        const nextPaymentMethod =
+          updatedFields.paymentMethod !== undefined
+            ? normalizePaymentMethod(updatedFields.paymentMethod)
+            : normalizePaymentMethod(trx.paymentMethod);
+
         return {
           ...trx,
           ...updatedFields,
+          paymentMethod: nextPaymentMethod,
           amount: nextAmount,
         };
       })
@@ -353,6 +368,19 @@ export function FinanceProvider({ children }) {
       .sort((a, b) => b.value - a.value);
   }, [filteredTransactions, categories]);
 
+  const paymentMethodSummary = useMemo(() => {
+    const totals = new Map();
+
+    filteredTransactions.forEach((t) => {
+      const method = normalizePaymentMethod(t.paymentMethod);
+      totals.set(method, (totals.get(method) || 0) + Number(t.amount || 0));
+    });
+
+    return Array.from(totals.entries())
+      .map(([method, amount]) => ({ method, amount }))
+      .sort((a, b) => b.amount - a.amount);
+  }, [filteredTransactions]);
+
   const value = {
     transactions: sortedTransactions,
     filteredTransactions,
@@ -365,6 +393,7 @@ export function FinanceProvider({ children }) {
     monthlySeries,
     dailyBalanceSeries,
     expenseByCategory,
+    paymentMethodSummary,
     addTransaction,
     updateTransaction,
     deleteTransaction,
